@@ -335,6 +335,7 @@ pub fn same_store_path(candidate: &str, store_path: &str) -> bool {
 }
 
 fn run_repl(store: &mut KvStore, store_path: &str) {
+    let store_path = if store_path.is_empty() { "." } else { store_path };
     println!("Welcome to RustKV REPL!");
     println!("Type 'help' to see available commands.");
     
@@ -751,7 +752,11 @@ fn main() {
             }
             "--repl" => {
                 let path = args.get(2).cloned().unwrap_or_else(|| "store.db".to_string());
-                let store_path = path.clone();
+                let store_path = if path.is_empty() {
+                    ".".to_string()
+                } else {
+                    path.clone()
+                };
                 let mut store = KvStore::open(&path).expect("Failed to open store");
                 run_repl(&mut store, &store_path);
             }
