@@ -757,7 +757,7 @@ fn main() {
                 } else {
                     path.clone()
                 };
-                let mut store = KvStore::open(&path).expect("Failed to open store");
+                let mut store = KvStore::open(&store_path).expect("Failed to open store");
                 run_repl(&mut store, &store_path);
             }
             "--help" | "-h" => print_usage(),
