@@ -311,6 +311,9 @@ fn same_file_identity(_left: &Path, _right: &Path) -> bool {
 }
 
 pub fn same_store_path(candidate: &str, store_path: &str) -> bool {
+    let candidate = if candidate.is_empty() { "." } else { candidate };
+    let store_path = if store_path.is_empty() { "." } else { store_path };
+
     if candidate == store_path {
         return true;
     }

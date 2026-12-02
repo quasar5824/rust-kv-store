@@ -203,3 +203,33 @@ fn comparable_store_path_parent_relative_is_anchored_to_parent_directory() {
         Some(normalize_store_path(&parent.join("missing.db").to_string_lossy()))
     );
 }
+
+#[test]
+fn normalize_store_path_handles_redundant_separators() {
+    assert_eq!(
+        normalize_store_path("a//b"),
+        std::path::PathBuf::from("a/b")
+    );
+    assert_eq!(
+        normalize_store_path("/a/./b"),
+        std::path::PathBuf::from("/a/b")
+    );
+}
+
+#[test]
+fn same_store_path_resolves_missing_tail_through_existing_parent() {
+    let dir = std::env::temp_dir().join("rust_kv_store_existing_parent_extra");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let existing = dir.join("existing");
+    std::fs::create_dir_all(&existing).unwrap();
+
+    let left = existing.join("missing.db");
+    let right = existing.join("nested").join("..").join("missing.db");
+    assert!(same_store_path(
+        left.to_str().unwrap(),
+        right.to_str().unwrap()
+    ));
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
