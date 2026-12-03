@@ -344,7 +344,7 @@ fn run_repl(store: &mut KvStore, store_path: &str) {
     
     loop {
         print!("kv> ");
-        io::stdout().flush().unwrap();
+        let _ = io::stdout().flush();
 
         let mut input = String::new();
         match io::stdin().read_line(&mut input) {
@@ -712,7 +712,7 @@ fn run_repl(store: &mut KvStore, store_path: &str) {
                 store.add_observer(&key, move |k, event| {
                     println!("\n[WATCH] Key '{}' changed: {:?}", k, event);
                     print!("kv> ");
-                    io::stdout().flush().unwrap();
+                    let _ = io::stdout().flush();
                 });
                 println!("OK watching {}", key);
             }
@@ -745,13 +745,19 @@ fn main() {
     if args.len() > 1 {
         match args[1].as_str() {
             "--bench" => {
-                let mut store = KvStore::open("demo.db").expect("Failed to open store");
-                run_benchmarks(&mut store);
+                match KvStore::open("demo.db") {
+                    Ok(mut store) => run_benchmarks(&mut store),
+                    Err(error) => eprintln!("Failed to open store: {:?}", error),
+                }
             }
             "--demo" => {
-                let mut store = KvStore::open("demo.db").expect("Failed to open store");
-                run_demo(&mut store);
-                run_benchmarks(&mut store);
+                match KvStore::open("demo.db") {
+                    Ok(mut store) => {
+                        run_demo(&mut store);
+                        run_benchmarks(&mut store);
+                    }
+                    Err(error) => eprintln!("Failed to open store: {:?}", error),
+                }
             }
             "--repl" => {
                 let path = args.get(2).cloned().unwrap_or_else(|| "store.db".to_string());
@@ -760,8 +766,10 @@ fn main() {
                 } else {
                     path.clone()
                 };
-                let mut store = KvStore::open(&store_path).expect("Failed to open store");
-                run_repl(&mut store, &store_path);
+                match KvStore::open(&store_path) {
+                    Ok(mut store) => run_repl(&mut store, &store_path),
+                    Err(error) => eprintln!("Failed to open store: {:?}", error),
+                }
             }
             "--help" | "-h" => print_usage(),
             _ => {
@@ -770,8 +778,12 @@ fn main() {
             }
         }
     } else {
-        let mut store = KvStore::open("demo.db").expect("Failed to open store");
-        run_demo(&mut store);
-        run_benchmarks(&mut store);
+        match KvStore::open("demo.db") {
+            Ok(mut store) => {
+                run_demo(&mut store);
+                run_benchmarks(&mut store);
+            }
+            Err(error) => eprintln!("Failed to open store: {:?}", error),
+        }
     }
 }
