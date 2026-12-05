@@ -233,3 +233,26 @@ fn same_store_path_resolves_missing_tail_through_existing_parent() {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[cfg(unix)]
+#[test]
+fn same_store_path_resolves_hard_links() {
+    let dir = std::env::temp_dir().join("rust_kv_store_hard_link");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+
+    let left = dir.join("left.db");
+    let right = dir.join("right.db");
+    std::fs::write(&left, b"").unwrap();
+    let _ = std::fs::remove_file(&right);
+    std::fs::hard_link(&left, &right).unwrap();
+
+    assert!(same_store_path(
+        left.to_str().unwrap(),
+        right.to_str().unwrap()
+    ));
+
+    let _ = std::fs::remove_file(&left);
+    let _ = std::fs::remove_file(&right);
+    let _ = std::fs::remove_dir_all(&dir);
+}

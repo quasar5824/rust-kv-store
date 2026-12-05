@@ -305,7 +305,19 @@ fn same_file_identity(left: &Path, right: &Path) -> bool {
     }
 }
 
-#[cfg(not(unix))]
+#[cfg(windows)]
+fn same_file_identity(left: &Path, right: &Path) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    match (std::fs::metadata(left), std::fs::metadata(right)) {
+        (Ok(left_meta), Ok(right_meta)) => {
+            left_meta.volume_serial_number() == right_meta.volume_serial_number()
+                && left_meta.file_index() == right_meta.file_index()
+        }
+        _ => false,
+    }
+}
+
+#[cfg(not(any(unix, windows)))]
 fn same_file_identity(_left: &Path, _right: &Path) -> bool {
     false
 }
