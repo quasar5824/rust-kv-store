@@ -295,7 +295,7 @@ pub fn comparable_store_path(path: &str) -> Option<PathBuf> {
 }
 
 #[cfg(unix)]
-fn same_file_identity(left: &Path, right: &Path) -> bool {
+pub fn same_file_identity(left: &Path, right: &Path) -> bool {
     use std::os::unix::fs::MetadataExt;
     match (std::fs::metadata(left), std::fs::metadata(right)) {
         (Ok(left_meta), Ok(right_meta)) => {
@@ -306,7 +306,7 @@ fn same_file_identity(left: &Path, right: &Path) -> bool {
 }
 
 #[cfg(windows)]
-fn same_file_identity(left: &Path, right: &Path) -> bool {
+pub fn same_file_identity(left: &Path, right: &Path) -> bool {
     use std::os::windows::fs::MetadataExt;
     match (std::fs::metadata(left), std::fs::metadata(right)) {
         (Ok(left_meta), Ok(right_meta)) => {
@@ -330,7 +330,7 @@ fn same_file_identity(left: &Path, right: &Path) -> bool {
 }
 
 #[cfg(not(any(unix, windows)))]
-fn same_file_identity(_left: &Path, _right: &Path) -> bool {
+pub fn same_file_identity(_left: &Path, _right: &Path) -> bool {
     false
 }
 
@@ -760,7 +760,7 @@ fn run_repl(store: &mut KvStore, store_path: &str) {
 }
 
 fn print_usage() {
-    println!("Usage: cargo run [--bench | --demo | --repl [path] | --help]");
+    println!("Usage: cargo run [--bench [path] | --demo [path] | --repl [path] | --help]");
     println!("  (default: --demo)");
 }
 
@@ -769,13 +769,27 @@ fn main() {
     if args.len() > 1 {
         match args[1].as_str() {
             "--bench" => {
-                match KvStore::open("demo.db") {
+                let path = args.get(2).cloned().unwrap_or_else(|| "demo.db".to_string());
+                let store_path = normalize_store_path(&path).to_string_lossy().into_owned();
+                let store_path = if store_path.is_empty() {
+                    ".".to_string()
+                } else {
+                    store_path
+                };
+                match KvStore::open(&store_path) {
                     Ok(mut store) => run_benchmarks(&mut store),
                     Err(error) => eprintln!("Failed to open store: {:?}", error),
                 }
             }
             "--demo" => {
-                match KvStore::open("demo.db") {
+                let path = args.get(2).cloned().unwrap_or_else(|| "demo.db".to_string());
+                let store_path = normalize_store_path(&path).to_string_lossy().into_owned();
+                let store_path = if store_path.is_empty() {
+                    ".".to_string()
+                } else {
+                    store_path
+                };
+                match KvStore::open(&store_path) {
                     Ok(mut store) => {
                         run_demo(&mut store);
                         run_benchmarks(&mut store);
@@ -785,10 +799,11 @@ fn main() {
             }
             "--repl" => {
                 let path = args.get(2).cloned().unwrap_or_else(|| "store.db".to_string());
-                let store_path = if path.is_empty() {
+                let store_path = normalize_store_path(&path).to_string_lossy().into_owned();
+                let store_path = if store_path.is_empty() {
                     ".".to_string()
                 } else {
-                    path.clone()
+                    store_path
                 };
                 match KvStore::open(&store_path) {
                     Ok(mut store) => run_repl(&mut store, &store_path),
