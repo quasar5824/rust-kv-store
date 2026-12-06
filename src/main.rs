@@ -310,8 +310,20 @@ fn same_file_identity(left: &Path, right: &Path) -> bool {
     use std::os::windows::fs::MetadataExt;
     match (std::fs::metadata(left), std::fs::metadata(right)) {
         (Ok(left_meta), Ok(right_meta)) => {
-            left_meta.volume_serial_number() == right_meta.volume_serial_number()
-                && left_meta.file_index() == right_meta.file_index()
+            match (
+                left_meta.volume_serial_number(),
+                right_meta.volume_serial_number(),
+                left_meta.file_index(),
+                right_meta.file_index(),
+            ) {
+                (Some(left_volume), Some(right_volume), Some(left_index), Some(right_index)) => {
+                    left_volume == right_volume && left_index == right_index
+                }
+                (None, None, Some(left_index), Some(right_index)) => {
+                    left_index == right_index
+                }
+                _ => false,
+            }
         }
         _ => false,
     }
