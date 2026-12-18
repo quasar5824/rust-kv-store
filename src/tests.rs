@@ -256,3 +256,53 @@ fn same_store_path_resolves_hard_links() {
     let _ = std::fs::remove_file(&right);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn normalize_store_path_drops_parent_components_after_matching_segments() {
+    assert_eq!(
+        normalize_store_path("a/../b"),
+        std::path::PathBuf::from("b")
+    );
+    assert_eq!(
+        normalize_store_path("a/b/../../c"),
+        std::path::PathBuf::from("c")
+    );
+    assert_eq!(
+        normalize_store_path("a/../../b"),
+        std::path::PathBuf::from("../b")
+    );
+    assert_eq!(
+        normalize_store_path("../../a"),
+        std::path::PathBuf::from("../../a")
+    );
+}
+
+#[test]
+fn normalize_store_path_is_idempotent_for_representative_paths() {
+    for path in ["", ".", "./", "a/./b/../c", "a//b", "/../a", "a/../../b", "../../a"] {
+        let once = normalize_store_path(path);
+        let twice = normalize_store_path(&once.to_string_lossy());
+        assert_eq!(twice, once, "normalization should be idempotent for {path}");
+    }
+}
+
+#[test]
+fn same_store_path_is_reflexive() {
+    for path in ["", ".", "missing.db", "nested/../missing.db", "a/../../b"] {
+        assert!(same_store_path(path, path), "path should match itself: {path}");
+    }
+}
+
+#[test]
+fn same_store_path_is_symmetric_for_aliases() {
+    assert!(same_store_path("missing.db", "./missing.db"));
+    assert!(same_store_path("./missing.db", "missing.db"));
+    assert!(same_store_path("a/b/../../c", "c"));
+    assert!(same_store_path("c", "a/b/../../c"));
+}
+
+#[test]
+fn same_store_path_normalizes_absolute_lexical_aliases() {
+    assert!(same_store_path("/a/../b/missing.db", "/b/missing.db"));
+    assert!(!same_store_path("/a/../b/missing.db", "/c/missing.db"));
+}
