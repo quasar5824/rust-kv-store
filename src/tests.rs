@@ -306,3 +306,42 @@ fn same_store_path_normalizes_absolute_lexical_aliases() {
     assert!(same_store_path("/a/../b/missing.db", "/b/missing.db"));
     assert!(!same_store_path("/a/../b/missing.db", "/c/missing.db"));
 }
+
+#[test]
+fn same_store_path_is_reflexive_for_additional_paths() {
+    for path in ["", ".", "./", "missing.db", "nested/../missing.db", "a/../../b", "/tmp/rust_kv_store_extra.db", "../missing.db"] {
+        assert!(same_store_path(path, path), "path should match itself: {path}");
+    }
+}
+
+#[test]
+fn same_store_path_is_symmetric_for_additional_aliases() {
+    let pairs = [
+        ("", "."),
+        ("", "./"),
+        ("missing.db", "./missing.db"),
+        ("a/b/../../c", "c"),
+        ("c", "a/b/../../c"),
+        ("/a/../b/missing.db", "/b/missing.db"),
+    ];
+    for (left, right) in pairs {
+        assert!(same_store_path(left, right), "{left} should match {right}");
+        assert!(same_store_path(right, left), "{right} should match {left}");
+    }
+}
+
+#[test]
+fn comparable_store_path_returns_some_for_common_paths() {
+    for path in ["", ".", "./", "missing.db", "../missing.db", "a/b/c", "/a/b"] {
+        assert!(comparable_store_path(path).is_some(), "expected comparable path for {path}");
+    }
+}
+
+#[test]
+fn normalize_store_path_is_idempotent_for_additional_paths() {
+    for path in ["", ".", "./", "foo", "a/b", "/a", "../a", "a/../..", "/a/../..", "a//b//c"] {
+        let once = normalize_store_path(path);
+        let twice = normalize_store_path(&once.to_string_lossy());
+        assert_eq!(twice, once, "normalization should be idempotent for {path}");
+    }
+}
