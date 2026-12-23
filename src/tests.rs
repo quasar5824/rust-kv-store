@@ -345,3 +345,40 @@ fn normalize_store_path_is_idempotent_for_additional_paths() {
         assert_eq!(twice, once, "normalization should be idempotent for {path}");
     }
 }
+
+#[test]
+fn normalize_store_path_is_idempotent_for_more_paths() {
+    for path in ["foo/bar", "a/././b", "/a/../b/./c", "x/../y/../z", "a/b/c/../../d", "a//b//c"] {
+        let once = normalize_store_path(path);
+        let twice = normalize_store_path(&once.to_string_lossy());
+        assert_eq!(twice, once, "normalization should be idempotent for {path}");
+    }
+}
+
+#[test]
+fn same_store_path_is_reflexive_for_more_paths() {
+    for path in ["foo", "a/./b", "a//b", "/a/b", "../x", "a/../../b", "./", "nested/../x/y"] {
+        assert!(same_store_path(path, path), "path should match itself: {path}");
+    }
+}
+
+#[test]
+fn same_store_path_is_symmetric_for_more_aliases() {
+    let pairs = [
+        ("foo", "./foo"),
+        ("a/b/../../c/d", "c/d"),
+        ("a//b", "a/b"),
+        ("/x/../y", "/y"),
+    ];
+    for (left, right) in pairs {
+        assert!(same_store_path(left, right), "{left} should match {right}");
+        assert!(same_store_path(right, left), "{right} should match {left}");
+    }
+}
+
+#[test]
+fn comparable_store_path_returns_some_for_more_paths() {
+    for path in ["foo", "foo/bar", "../foo", "a/./b", "/a/b", "a//b"] {
+        assert!(comparable_store_path(path).is_some(), "expected comparable path for {path}");
+    }
+}
